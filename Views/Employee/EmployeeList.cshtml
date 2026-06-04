@@ -1,0 +1,118 @@
+﻿@model IEnumerable<POSERP.Models.Employee.EmployeeViewModel>
+@{
+    if (User.IsInRole("Admin"))
+    {
+        Layout = "_AdminLayout";
+    }
+    else
+    {
+        Layout = "_ManagerLayout";
+    }
+    ViewData["Title"] = "Employees";
+}
+
+<div class="container mt-3">
+    <h2><i class="fas fa-user-tie"></i> Employee List</h2>
+    <div class="mb-3">
+        <a href="/Employee/AddEmployee" class="btn btn-primary"><i class="fas fa-plus"></i> Add Employee</a>
+        @if (ViewBag.ShowInactive == true)
+        {
+            <a href="/Employee/EmployeeList" class="btn btn-secondary">Hide Inactive</a>
+        }
+        else
+        {
+            <a href="/Employee/EmployeeList?showInactive=true" class="btn btn-outline-secondary">Show Inactive</a>
+        }
+    </div>
+
+    <form method="get" class="mb-3">
+        <div class="input-group">
+            <input type="text" name="search" class="form-control" placeholder="Search by name, email, CNIC..." value="@ViewBag.Search" />
+            <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Search</button>
+            <a href="/Employee/EmployeeList?showInactive=@ViewBag.ShowInactive" class="btn btn-secondary">Clear</a>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>CNIC</th>
+                    <th>Phone</th>
+                    <th>Salary</th>
+                    <th>Designation</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var e in Model)
+                {
+                    <tr>
+                        <td>@e.EmployeeID</td>
+                        <td>@e.FullName</td>
+                        <td>@e.Email</td>
+                        <td>@e.Role</td>
+                        <td>@e.CNIC</td>
+                        <td>@e.Phone</td>
+                        <td>$@e.Salary.ToString("F2")</td>
+                        <td>@e.Designation</td>
+                        <td>
+                            @if (e.IsActive)
+                            {
+                                <span class="badge bg-success">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Inactive</span>
+                            }
+                        </td>
+                        <td>
+                            <a href="/Employee/EditEmployee/@e.EmployeeID" class="btn btn-sm btn-warning">Edit</a>
+                            @if (e.IsActive)
+                            {
+                                <button class="btn btn-sm btn-danger deactivate-btn" data-id="@e.EmployeeID">Deactivate</button>
+                            }
+                            else
+                            {
+                                <button class="btn btn-sm btn-success reactivate-btn" data-id="@e.EmployeeID">Reactivate</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">No employees found.</div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        $('.deactivate-btn').click(function() {
+            if (confirm('Deactivate this employee? They will no longer be able to log in.')) {
+                var id = $(this).data('id');
+                $.post('/Employee/DeactivateEmployee', { id: id }, function(res) {
+                    if (res.success) location.reload();
+                    else alert('Error: ' + res.message);
+                });
+            }
+        });
+        $('.reactivate-btn').click(function() {
+            if (confirm('Reactivate this employee? They will be able to log in again.')) {
+                var id = $(this).data('id');
+                $.post('/Employee/ReactivateEmployee', { id: id }, function(res) {
+                    if (res.success) location.reload();
+                    else alert('Error: ' + res.message);
+                });
+            }
+        });
+    </script>
+}

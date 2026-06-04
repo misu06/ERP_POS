@@ -1,0 +1,149 @@
+﻿@model IEnumerable<POSERP.Models.Employee.ManageAttendanceViewModel>
+@{
+    if (User.IsInRole("Admin"))
+    {
+        Layout = "_AdminLayout";
+    }
+    else
+    {
+        Layout = "_ManagerLayout";
+    }
+    ViewData["Title"] = "Manage Attendance";
+    var selectedDate = ViewBag.SelectedDate as DateTime? ?? DateTime.Today;
+}
+
+<div class="container mt-3">
+    <h2><i class="fas fa-clock"></i> Manage Attendance</h2>
+
+    <form method="get" class="mb-3 row g-2">
+        <div class="col-auto">
+            <input type="date" name="date" value="@selectedDate.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Select Date</button>
+        </div>
+        <div class="col-auto">
+            <a href="/Employee/ManageAttendance" class="btn btn-secondary">Today</a>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-bordered">
+            <thead class="table-dark">
+                <tr>
+                    <th>Employee</th>
+                    <th>Check In</th>
+                    <th>Check Out</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var emp in Model)
+                {
+                    <tr>
+                        <td><strong>@emp.FullName</strong></td>
+                        <td>
+                            @if (emp.CheckInTime.HasValue)
+                            {
+                                @emp.CheckInTime.Value.ToString(@"hh\:mm")
+                            }
+                            else
+                            {
+                                <span class="text-muted">--:--</span>
+                            }
+                        </td>
+                        <td>
+                            @if (emp.CheckOutTime.HasValue)
+                            {
+                                @emp.CheckOutTime.Value.ToString(@"hh\:mm")
+                            }
+                            else
+                            {
+                                <span class="text-muted">--:--</span>
+                            }
+                        </td>
+                        <td>
+                            @{
+                                string statusClass = emp.Status == "Present" ? "bg-success" : "bg-danger";
+                            }
+                            <span class="badge @statusClass">@emp.Status</span>
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-primary clock-in" data-id="@emp.EmployeeID" data-name="@emp.FullName">Clock In</button>
+                            <button type="button" class="btn btn-sm btn-secondary clock-out" data-id="@emp.EmployeeID" data-name="@emp.FullName">Clock Out</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal for time input -->
+<div class="modal fade" id="timeModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Enter Time</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="time" id="timeValue" class="form-control" />
+                <input type="hidden" id="modalEmployeeId" />
+                <input type="hidden" id="modalTimeType" />
+                <input type="hidden" id="modalDate" value="@selectedDate.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="saveTimeBtn" class="btn btn-primary">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let currentEmployeeId = 0;
+        let currentTimeType = '';
+
+        $('.clock-in').click(function() {
+            currentEmployeeId = $(this).data('id');
+            currentTimeType = 'CheckIn';
+            $('#modalEmployeeId').val(currentEmployeeId);
+            $('#modalTimeType').val(currentTimeType);
+            $('#timeValue').val('');
+            $('#timeModal').modal('show');
+        });
+
+        $('.clock-out').click(function() {
+            currentEmployeeId = $(this).data('id');
+            currentTimeType = 'CheckOut';
+            $('#modalEmployeeId').val(currentEmployeeId);
+            $('#modalTimeType').val(currentTimeType);
+            $('#timeValue').val('');
+            $('#timeModal').modal('show');
+        });
+
+        $('#saveTimeBtn').click(function() {
+            let employeeId = $('#modalEmployeeId').val();
+            let timeType = $('#modalTimeType').val();
+            let timeValue = $('#timeValue').val();
+            let date = $('#modalDate').val();
+            if (!timeValue) {
+                alert('Please enter a valid time.');
+                return;
+            }
+            $.post('/Employee/MarkAttendanceManual', {
+                employeeId: employeeId,
+                date: date,
+                timeType: timeType,
+                timeValue: timeValue
+            }, function() {
+                location.reload();
+            }).fail(function() {
+                alert('Error saving attendance.');
+            });
+        });
+    </script>
+}

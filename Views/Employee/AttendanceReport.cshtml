@@ -1,0 +1,92 @@
+﻿@model IEnumerable<dynamic>
+@{
+    if (User.IsInRole("Admin"))
+    {
+        Layout = "_AdminLayout";
+    }
+    else
+    {
+        Layout = "_ManagerLayout";
+    }
+    var displayDate = new DateTime(ViewBag.Year, ViewBag.Month, 1);
+    ViewData["Title"] = $"Attendance Report - {displayDate:MMMM yyyy}";
+    var dates = ViewBag.Dates as List<DateTime> ?? new List<DateTime>();
+    var attendanceData = ViewBag.AttendanceData as Dictionary<int, Dictionary<DateTime, string>> ?? new Dictionary<int, Dictionary<DateTime, string>>();
+    var prevMonth = ViewBag.PrevMonth as DateTime?;
+    var nextMonth = ViewBag.NextMonth as DateTime?;
+}
+
+<div class="container-fluid mt-3">
+    <h2><i class="fas fa-calendar-alt"></i> Attendance Report</h2>
+
+    <!-- Month Navigation -->
+    <div class="mb-3">
+        <a href="@Url.Action("AttendanceReport", new { year = prevMonth?.Year, month = prevMonth?.Month })" class="btn btn-secondary"><i class="fas fa-chevron-left"></i> Previous Month</a>
+        <a href="@Url.Action("AttendanceReport")" class="btn btn-primary">Current Month</a>
+        @if (nextMonth <= DateTime.Now)
+        {
+            <a href="@Url.Action("AttendanceReport", new { year = nextMonth?.Year, month = nextMonth?.Month })" class="btn btn-secondary">Next Month <i class="fas fa-chevron-right"></i></a>
+        }
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm">
+            <thead class="table-dark">
+                <tr>
+                    <th>Employee</th>
+                    @foreach (var date in dates)
+                    {
+                        <th class="text-center">@date.Day<br /><small>@date.ToString("ddd")</small></th>
+                    }
+                    <th>Present</th>
+                    <th>Absent</th>
+                    <th>Late</th>
+                    <th>Half</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var emp in Model)
+                {
+                    int empId = emp.EmployeeID;
+                    string empName = emp.FullName;
+                    var empAttendance = attendanceData.ContainsKey(empId) ? attendanceData[empId] : new Dictionary<DateTime, string>();
+                    int present = 0, absent = 0, late = 0, half = 0;
+
+                    <tr>
+                        <td><strong>@empName</strong></td>
+                        @foreach (var date in dates)
+                        {
+                            string status = empAttendance.ContainsKey(date) ? empAttendance[date] : "Absent";
+                            string badgeClass = status switch
+                            {
+                                "Present" => "bg-success",
+                                "Absent" => "bg-danger",
+                                "Late" => "bg-warning",
+                                "HalfDay" => "bg-info",
+                                _ => "bg-secondary"
+                            };
+                            // Count totals
+                            if (status == "Present") present++;
+                            else if (status == "Absent") absent++;
+                            else if (status == "Late") late++;
+                            else if (status == "HalfDay") half++;
+
+                            <td class="text-center"><span class="badge @badgeClass" style="width: 40px;">@status.Substring(0, Math.Min(3, status.Length))</span></td>
+                        }
+                        <td class="text-center">@present</td>
+                        <td class="text-center">@absent</td>
+                        <td class="text-center">@late</td>
+                        <td class="text-center">@half</td>
+                        <td class="text-center"><strong>@dates.Count</strong></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="alert alert-info mt-3">
+        <i class="fas fa-info-circle"></i> Showing attendance for <strong>@displayDate.ToString("MMMM yyyy")</strong>.
+        To mark attendance, use the <a href="/Employee/Attendance">Daily Attendance</a> page.
+    </div>
+</div>

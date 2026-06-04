@@ -1,0 +1,96 @@
+﻿@model IEnumerable<POSERP.Models.Employee.PayrollViewModel>
+@{
+    if (User.IsInRole("Admin"))
+    {
+        Layout = "_AdminLayout";
+    }
+    else
+    {
+        Layout = "_ManagerLayout";
+    }
+    ViewData["Title"] = "Payroll";
+    string currentMonth = ViewBag.Month ?? DateTime.Now.ToString("yyyy-MM");
+}
+
+<div class="container mt-3">
+    <h2><i class="fas fa-money-bill-wave"></i> Payroll</h2>
+
+    <form method="get" class="mb-3 row g-2">
+        <div class="col-auto">
+            <input type="month" name="month" value="@currentMonth" class="form-control" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Filter</button>
+        </div>
+        <div class="col-auto">
+            <form method="post" asp-action="GeneratePayroll" style="display:inline;">
+                <input type="hidden" name="month" value="@currentMonth" />
+                <button type="submit" class="btn btn-success" onclick="return confirm('Generate payroll for @currentMonth?')">Generate Payroll</button>
+            </form>
+        </div>
+    </form>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Employee</th>
+                    <th>Month</th>
+                    <th>Basic Salary</th>
+                    <th>Bonus (5%)</th>
+                    <th>Deductions (2%)</th>
+                    <th>Net Salary</th>
+                    <th>Payment Date</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td>@p.EmployeeName</td>
+                        <td>@p.Month</td>
+                        <td>$@p.BasicSalary.ToString("F2")</td>
+                        <td>$@p.Bonus.ToString("F2")</td>
+                        <td>$@p.Deductions.ToString("F2")</td>
+                        <td>$@p.NetSalary.ToString("F2")</td>
+                        <td>
+                            @if (p.PaymentDate.HasValue)
+                            {
+                                <span>@p.PaymentDate.Value.ToString("yyyy-MM-dd")</span>
+                            }
+                            else
+                            {
+                                <span class="text-danger">Unpaid</span>
+                            }
+                        </td>
+                        <td>
+                            @if (!p.PaymentDate.HasValue)
+                            {
+                                <button class="btn btn-sm btn-success mark-paid" data-id="@p.PayrollID">Mark Paid</button>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Paid</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $('.mark-paid').click(function() {
+            var id = $(this).data('id');
+            $.post('/Employee/MarkPayrollPaid', { id: id }, function() { location.reload(); });
+        });
+    </script>
+}

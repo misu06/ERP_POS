@@ -1,0 +1,145 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - POSERP</title>
+    <script type="importmap"></script>
+
+    <!-- Bootstrap (for existing pages) -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <!-- Tailwind CSS + Font Awesome + Google Fonts (for Admin Dashboard & modern pages) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/POSERP.styles.css" asp-append-version="true" />
+
+    <style>
+        * {
+        font-family: 'Inter', sans-serif;
+        }
+
+        .transition-smooth {
+        transition: all 0.2s ease;
+        }
+
+        .dashboard-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 20px 25px -12px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <!-- Updated Navbar with Admin Dashboard link and Role-based menu -->
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+            <div class="container-fluid">
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <i class="fas fa-chart-line text-primary"></i> SmartPOS ERP
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+                        <!-- Main Navigation Links -->
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-controller="Home" asp-action="Index">Home</a>
+                        </li>
+
+                        <!-- Admin Dashboard Link (visible to all, but controller restricts by role) -->
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-controller="Admin" asp-action="Dashboard">
+                                <i class="fas fa-tachometer-alt"></i> Admin Dashboard
+                            </a>
+                        </li>
+
+                        <!-- POS Link -->
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-controller="POS" asp-action="Index">
+                                <i class="fas fa-cash-register"></i> Point of Sale
+                            </a>
+                        </li>
+
+                        <!-- Manager Dropdown (visible to Manager/Admin) -->
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle text-dark" href="#" id="managerDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-chart-line"></i> Management
+                            </a>
+                            <ul class="dropdown-menu" aria-labelledby="managerDropdown">
+                                <li><a class="dropdown-item" asp-controller="Product" asp-action="Product">📦 Products</a></li>
+                                <li><a class="dropdown-item" asp-controller="Inventory" asp-action="StockLevels">📊 Inventory</a></li>
+                                <li><a class="dropdown-item" asp-controller="Supplier" asp-action="Index">🚚 Suppliers</a></li>
+                                <li><a class="dropdown-item" asp-controller="Customer" asp-action="CustomerList">👥 Customers</a></li>
+                                <li><a class="dropdown-item" asp-controller="Employee" asp-action="EmployeeList">👔 Employees</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" asp-controller="Reports" asp-action="SalesReport">📈 Reports</a></li>
+                                <li><a class="dropdown-item" asp-controller="FraudDetection" asp-action="Index">⚠️ Fraud Detection</a></li>
+                                <li><a class="dropdown-item" asp-controller="Prediction" asp-action="Index">🤖 AI Predictions</a></li>
+                            </ul>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-controller="Purchase" asp-action="Index">
+                                <i class="fas fa-shopping-cart"></i> Purchases
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                        </li>
+                    </ul>
+
+                    <!-- Right side - User info / Login/Logout -->
+                    <ul class="navbar-nav">
+                        @if (User.Identity.IsAuthenticated)
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-dark" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                                    <i class="fas fa-user-circle"></i> @User.Identity.Name
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><a class="dropdown-item" asp-controller="Account" asp-action="Logout">🚪 Logout</a></li>
+                                </ul>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Account" asp-action="Login">Login</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Account" asp-action="Register">Register</a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container-fluid px-0">
+        <main role="main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top footer text-muted py-3 mt-4">
+        <div class="container text-center">
+            &copy; 2026 SmartPOS ERP - <a asp-controller="Home" asp-action="Privacy">Privacy</a> |
+            <span class="text-success"><i class="fas fa-shield-alt"></i> AI-Powered Fraud Detection</span>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
